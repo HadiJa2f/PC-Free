@@ -10,7 +10,7 @@ First shut Windows down from inside the Windows Start menu:
   Start -> Power -> Shut down
 
 Then run:
-  scripts/stop.sh --windows-shutdown-confirmed
+  bash scripts/stop.sh --windows-shutdown-confirmed
 
 This script does not shut down Windows from inside the guest. It only stops
 the Docker container after you confirm that the guest OS is already shut down.
