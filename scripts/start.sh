@@ -48,7 +48,7 @@ else
 fi
 
 # Capture a timestamp BEFORE starting so old success messages cannot satisfy this run.
-started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+started_at="$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)"
 docker compose -f "$COMPOSE_FILE" up -d
 
 printf 'Waiting up to %ss for a NEW success message from this start...\n' "$WAIT_SECONDS"
