@@ -1,0 +1,17 @@
+{
+  "name": "PC-Free Codespaces",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "forwardPorts": [8787, 8006],
+  "portsAttributes": {
+    "8787": {
+      "label": "PC-Free Control Panel",
+      "visibility": "private",
+      "onAutoForward": "openBrowser"
+    },
+    "8006": {
+      "label": "Windows Web Viewer",
+      "visibility": "private"
+    }
+  },
+  "postStartCommand": "bash scripts/panel-start.sh"
+}
