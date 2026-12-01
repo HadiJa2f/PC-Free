@@ -7,8 +7,3 @@
 
 # Windows guest data: never commit virtual disks or VM state
 /windows-data/
-
-# Local control-panel token and runtime state
-/.pc-free-panel-token
-/.pc-free-panel.pid
-/.pc-free-panel.log
