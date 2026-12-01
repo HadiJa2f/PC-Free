@@ -27,6 +27,19 @@ else
   echo "swapon command unavailable"
 fi
 
+hr "Windows container and RDP status"
+if docker inspect windows >/dev/null 2>&1; then
+  docker inspect windows --format 'Container={{.State.Status}} | StartedAt={{.State.StartedAt}} | RestartCount={{.RestartCount}}'
+  docker port windows 2>/dev/null || true
+  if timeout 3 bash -c '</dev/tcp/127.0.0.1/3389' 2>/dev/null; then
+    echo "RDP TCP port 3389: reachable from the Codespace host"
+  else
+    echo "RDP TCP port 3389: not reachable from the Codespace host"
+  fi
+else
+  echo "Windows container not found."
+fi
+
 hr "Windows container resource snapshot"
 if docker inspect windows >/dev/null 2>&1; then
   docker stats --no-stream windows || true
