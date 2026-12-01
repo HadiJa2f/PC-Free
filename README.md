@@ -127,19 +127,23 @@ Edit `.env` with your own Windows credentials. Never commit `.env` or the Window
 
 ### Start Windows Environment
 
-Start the Windows container:
+Start or recreate the Windows container using the persistent workspace disk:
 
 ```bash
-docker-compose -f windows10.yml up -d
+scripts/start.sh
 ```
+
+The helper validates `.env` and Compose configuration, then waits for a success message generated after this start. It never deletes `windows-data/`. You can also use `docker compose -f windows10.yml up -d` directly.
 
 ### Stop Windows Environment
 
-Stop the Windows container gracefully:
+First shut Windows down from inside the guest (Start → Power → Shut down). Then run:
 
 ```bash
-docker stop windows
+scripts/stop.sh --windows-shutdown-confirmed
 ```
+
+The confirmation flag is deliberate: Docker stopping a container is not the same as requesting a Windows guest shutdown. The helper will refuse to stop the container without that confirmation.
 
 ### Restart Windows
 
@@ -156,6 +160,8 @@ Monitor Windows container activity:
 ```bash
 docker logs -f windows
 ```
+
+For a read-only resource snapshot while Windows is slow, run `scripts/measure.sh`.
 
 Press Ctrl+C to exit log view.
 
@@ -176,8 +182,8 @@ Edit `windows10.yml` to adjust resources:
 ```yaml
 environment:
   VERSION: "10"              # Windows version (10 or 11)
-  RAM_SIZE: "10G"           # RAM allocation
-  CPU_CORES: "4"            # CPU core count
+  RAM_SIZE: "3G"            # Tested on a 2-vCPU / 8-GB Codespace
+  CPU_CORES: "2"            # Do not exceed the Codespace vCPU count
   DISK_SIZE: "64G"          # Virtual disk size
   USERNAME: ${WINDOWS_USERNAME}
   PASSWORD: ${WINDOWS_PASSWORD}
@@ -206,13 +212,9 @@ Connect using RDP client: `localhost:3389`
 
 ### Adjust Performance Settings
 
-For slower systems, reduce resource allocation:
+The tested template uses `RAM_SIZE: "3G"` and `CPU_CORES: "2"` on a 2-vCPU / 8-GB Codespace. Do not allocate more CPU cores or memory to the guest than the Codespace can provide. Run `scripts/measure.sh` while Windows is slow and compare the results with a normal period before changing resources. Higher performance may require a larger Codespaces machine and may consume free usage hours faster.
 
-```yaml
-environment:
-  RAM_SIZE: "6G"     # Minimum for Windows 10
-  CPU_CORES: "2"     # Minimum cores
-```
+`LOSSY: "Y"` affects the web/noVNC viewer encoding; it does not improve RDP performance.
 
 ---
 
@@ -284,10 +286,10 @@ ls -la /dev/kvm
 
 ### Slow Performance Issues
 
-1. Reduce RAM allocation to 6G
-2. Reduce CPU cores to 2
-3. Close other resource-intensive Codespace apps
-4. Check Codespace resource usage
+1. Run `scripts/measure.sh` during the slowdown and save the output
+2. Compare CPU, memory PSI, and IO PSI with a normal period
+3. Try RDP rather than the web viewer if the web viewer is sluggish
+4. If host and container resources show little pressure, investigate the RDP tunnel, local network, and client device; low resource use alone does not prove a network bottleneck
 
 ### Cannot Access Port 8006
 
@@ -298,15 +300,14 @@ ls -la /dev/kvm
 
 ### Storage Full Error
 
-Clean Docker cache and unused images:
+Inspect disk usage before considering any cleanup:
 
 ```bash
-# Remove unused Docker data
-docker system prune -a
-
-# Check available space
-df -h
+df -h /workspaces /tmp
+docker system df
 ```
+
+`windows-data/` contains the Windows installation. Never delete it. Avoid broad cleanup commands such as `docker system prune -a` unless you understand exactly what will be removed. See the [Codespaces persistence guide](docs/CODESPACES-PERSISTENCE.md) first.
 
 ### Container Keeps Restarting
 
