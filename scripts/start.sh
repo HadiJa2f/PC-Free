@@ -44,7 +44,7 @@ docker compose -f "$COMPOSE_FILE" config --quiet || die "Compose configuration i
 existing_state="$(docker inspect windows --format '{{.State.Status}}' 2>/dev/null || echo missing)"
 if [[ "$existing_state" == "running" ]]; then
   echo "Windows container is already running; leaving it untouched."
-  echo "The control panel will continue checking whether RDP is ready."
+  echo "The local launcher will check whether RDP is ready."
   exit 0
 fi
 
