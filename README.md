@@ -238,7 +238,7 @@ environment:
 
 ### Can I install additional software?
 
-Yes! You have full administrator access. Installed software persists in Docker volumes between restarts.
+Yes! Installed software and files persist on the Windows virtual disk stored in the workspace bind mount, including after the tested Codespace stop/resume cycle.
 
 ### Does this work on GitHub free tier?
 
