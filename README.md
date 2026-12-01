@@ -2,6 +2,8 @@
 
 Run a complete Windows 10 environment in your browser using Docker and GitHub Codespaces. Free, fast, and no installation required.
 
+> **Codespaces persistence note:** The tested setup stores the Windows installation in the persistent workspace at `windows-data/`, while Docker's runtime may be recreated after a Codespace stop. Follow the [Codespaces persistence and recovery guide](docs/CODESPACES-PERSISTENCE.md) before stopping or resuming a Codespace. Use [`windows10.example.yml`](windows10.example.yml) and [`.env.example`](.env.example) as safe templates.
+
 [![GitHub stars](https://img.shields.io/github/stars/jephersonRD/pc-free?style=social)](https://github.com/jephersonRD/pc-free/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/jephersonRD/pc-free?style=social)](https://github.com/jephersonRD/pc-free/network/members)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -82,116 +84,24 @@ For local Docker installation, see the complete guide below.
 
 ## Guía Rápida
 
-### 1️⃣ Verifica el almacenamiento disponible
+For the tested GitHub Codespaces setup, use the maintained templates:
+
+- [Compose configuration template](windows10.example.yml)
+- [Environment template](.env.example)
+- [Full Codespaces persistence, shutdown, and recovery guide](docs/CODESPACES-PERSISTENCE.md)
+
+Create private local configuration files with:
 
 ```bash
-df -h
+cp .env.example .env
+cp windows10.example.yml windows10.yml
+chmod 600 .env
 ```
 
-Escoge la partición con más espacio libre.
+Edit `.env` with your own Windows credentials. Never commit `.env` or the Windows disk directory.
 
-### 2️⃣ Crea la carpeta de datos para Docker
-
-```bash
-sudo mkdir -p /tmp/docker-data
-```
-
-### 3️⃣ Configura Docker
-
-Edita el archivo:
-
-```bash
-sudo nano /etc/docker/daemon.json
-```
-
-Agrega:
-
-```json
-{
-  "data-root": "/tmp/docker-data"
-}
-```
-
-### 4️⃣ Reinicia tu Codespace
-
-Para aplicar los cambios de configuración.
-
-### 5️⃣ Verifica Docker
-
-```bash
-docker info
-```
-
-Asegúrate de que `Docker Root Dir` sea `/tmp/docker-data`.
-
----
-
-## 🧱 Archivo `windows10.yml`
-
-```yaml
-# Antes de ejecutar docker-compose up, ejecuta:
-# bash check_github_follow.sh || exit 1
-# Si no sigues a https://github.com/jephersonRD, el entorno no se iniciará.
-services:
-  windows:
-    image: dockurr/windows
-    container_name: windows
-    environment:
-      VERSION: "10"
-      USERNAME: ${WINDOWS_USERNAME}
-      PASSWORD: ${WINDOWS_PASSWORD}
-      RAM_SIZE: "10G"
-      CPU_CORES: "4"
-    cap_add:
-      - NET_ADMIN
-    ports:
-      - "8006:8006"
-      - "3389:3389/tcp"
-    volumes:
-      - /tmp/docker-data:/mnt/disco1
-      - windows-data:/mnt/windows-data
-    devices:
-      - "/dev/kvm:/dev/kvm"
-      - "/dev/net/tun:/dev/net/tun"
-    stop_grace_period: 2m
-    restart: always
-
-volumes:
-  windows-data:
-```
-
----
-
-## 🗝️ Archivo `.env`
-
-```ini
-WINDOWS_USERNAME=YourUsername
-WINDOWS_PASSWORD=YourPassword
-GITHUB_USER=YourGitHubUsername
-```
-
-### 🛑 Agrega este archivo a tu `.gitignore`:
-
-```bash
-echo ".env" >> .gitignore
-```
-
----
-
-## ▶️ Inicia el contenedor
-
-### Iniciar por primera vez
-
-```bash
-docker-compose -f windows10.yml up
-```
-
-### 🔌 Apagar la PC
-
-```bash
-docker stop windows
-```
-
+> **Important:** The Windows disk must be mounted from the persistent workspace using `./windows-data:/storage`. Do not use the old named-volume or `/tmp` disk examples for this Codespaces configuration.
+ 
 ---
 
 ## System Requirements
@@ -249,15 +159,11 @@ docker logs -f windows
 
 Press Ctrl+C to exit log view.
 
-### Complete Removal
+### Remove the container (keep Windows data)
 
-Remove container and all data volumes:
+If you only intend to recreate the container, do not use `down -v`. Stop/remove the container without deleting the bind-mounted `windows-data/` directory. Read the [persistence and recovery guide](docs/CODESPACES-PERSISTENCE.md) first.
 
-```bash
-docker-compose -f windows10.yml down -v
-```
-
-**⚠️ Warning**: This deletes all Windows data permanently.
+**⚠️ Data-loss warning:** Never run `docker compose down -v`, delete `windows-data/`, or remove its disk image unless you intentionally want to erase the Windows installation.
 
 ---
 
@@ -352,7 +258,7 @@ Your Windows environment runs in an isolated Docker container within your privat
 
 ### Can I access my files from outside?
 
-Yes, files stored in Docker volumes persist between sessions. You can also mount external volumes or use cloud storage within Windows.
+In the tested Codespaces setup, Windows files and applications persist because the guest disk is stored in the workspace directory and bind-mounted at `/storage`. Docker containers and images may need to be recreated after a Codespace stop.
 
 ### What internet speed do I need?
 
