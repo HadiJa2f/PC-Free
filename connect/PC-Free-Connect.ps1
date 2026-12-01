@@ -108,9 +108,7 @@ while time.time() < deadline:
 print("Timed out waiting for the Windows RDP service.", flush=True)
 sys.exit(1)
 '@
-$RemoteWaitB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($RemoteWait))
-$RemoteCommand = "import base64; exec(base64.b64decode('$RemoteWaitB64'))"
-& gh codespace ssh -c $Codespace -- python3 -c $RemoteCommand
+$RemoteWait | & gh codespace ssh -c $Codespace -- python3 -
 if ($LASTEXITCODE -ne 0) { Fail "Windows did not make its RDP service ready within 10 minutes. The web viewer is still available at http://127.0.0.1:$WebLocalPort/ . Check its screen before retrying." }
 
 Write-Host "[4/5] Establishing secure RDP tunnel..." -ForegroundColor Cyan
