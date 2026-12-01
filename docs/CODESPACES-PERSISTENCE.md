@@ -34,11 +34,9 @@ The browser viewer is opened automatically as part of the one-click sequence; th
 
 The launcher does not delete or format the Windows disk. On the first Remote Desktop login, Windows may ask for the guest credentials and show its certificate confirmation; save the credentials in Windows Credential Manager if desired. These first-use security prompts cannot safely be bypassed by the launcher.
 
-If the launcher reports an authentication-scope error, run \`gh auth refresh -s codespace\` once and retry. The web control panel is not part of this setup; use the local one-click launcher or the manual commands below.
+If the launcher reports an authentication-scope error, run \`gh auth refresh -s codespace\` once and retry. The private web control panel has been removed; use the local one-click launcher or the manual commands below.
 
 To stop Windows, first shut down the guest from its own Start menu. Then, in the Codespace terminal, run `bash scripts/stop.sh --windows-shutdown-confirmed`. The helper refuses to stop the container unless you explicitly confirm that the guest has already shut down.
-
-**Important:** The first adoption of the new \`.devcontainer/devcontainer.json\` may require a Codespaces rebuild. Do not rebuild while Windows is running. First shut down Windows gracefully, confirm that \`windows-data/data.img\` remains in the workspace, and then use the Codespaces rebuild action. The Windows disk is stored under \`/workspaces\` and must not be deleted.
 
 ## Important storage distinction
 
