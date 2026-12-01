@@ -6,6 +6,7 @@ $RemoteCommand = "cd /workspaces/PC-Free && bash scripts/start.sh"
 $LocalPort = 3391
 $LogDir = Join-Path $env:LOCALAPPDATA "PC-Free"
 $TunnelLog = Join-Path $LogDir "rdp-tunnel.log"
+$TunnelErrorLog = Join-Path $LogDir "rdp-tunnel-error.log"
 
 function Fail([string]$Message) {
     Write-Host "PC-Free: $Message" -ForegroundColor Red
@@ -74,7 +75,7 @@ if ($listener) {
     }
 } else {
     $ghPath = (Get-Command gh).Source
-    $tunnel = Start-Process -FilePath $ghPath -ArgumentList @("codespace","ports","forward","3389:$LocalPort","-c",$Codespace) -WindowStyle Hidden -PassThru -RedirectStandardOutput $TunnelLog -RedirectStandardError $TunnelLog
+    $tunnel = Start-Process -FilePath $ghPath -ArgumentList @("codespace","ports","forward","3389:$LocalPort","-c",$Codespace) -WindowStyle Hidden -PassThru -RedirectStandardOutput $TunnelLog -RedirectStandardError $TunnelErrorLog
 }
 $portReady = $false
 for ($i = 0; $i -lt 60; $i++) {
