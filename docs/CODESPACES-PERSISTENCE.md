@@ -14,6 +14,20 @@ This guide documents the setup that was tested successfully in the PC-Free Codes
 
 The exact tested Compose and environment templates are `windows10.example.yml` and `.env.example`. Copy them to `windows10.yml` and `.env` respectively, then set private credentials in `.env`. The helper scripts in `scripts/` provide guarded startup, confirmed container stop, and read-only diagnostics.
 
+## Control panel and one-click RDP
+
+The repository includes a private web control panel. The Codespaces lifecycle hook in `.devcontainer/devcontainer.json` runs `bash scripts/panel-start.sh` after the Codespace starts and requests automatic forwarding of port 8787. Open that port from the Ports tab and keep its visibility set to **Private**.
+
+The panel is protected by a random 256-bit token in the ignored workspace file `.pc-free-panel-token`. The startup command prints the token; run `bash scripts/panel-start.sh` again if you need to display it. Enter it in the panel. Do not commit or share it.
+
+Use the panel's Start button to start a stopped Windows container or detect an already-running one. The panel reports RDP readiness separately from the Docker container state. The Start helper is idempotent and does not recreate or erase an existing running guest.
+
+For native Remote Desktop, install GitHub CLI on the local Windows computer and authenticate it with `gh auth login`. Once the panel reports RDP ready, download and run `PC-Free-Connect-RDP.cmd`. It starts `gh codespace ports forward 3389:3391` in a minimized process and opens Microsoft Remote Desktop at `127.0.0.1:3391`. The tunnel process must remain running while using RDP. If it is already listening on local port 3391, the launcher reuses it.
+
+To stop Windows, first shut down the guest from its own Start menu. Only then use the panel's Stop button and confirm the shutdown. The panel intentionally does not force-stop a guest that has not been shut down cleanly.
+
+**Important:** The first adoption of the new `.devcontainer/devcontainer.json` may require a Codespaces rebuild. Do not rebuild while Windows is running. First shut down Windows gracefully, confirm that `windows-data/data.img` remains in the workspace, and then use the Codespaces rebuild action. The Windows disk is stored under `/workspaces` and must not be deleted.
+
 ## Important storage distinction
 
 There are two different kinds of storage:
