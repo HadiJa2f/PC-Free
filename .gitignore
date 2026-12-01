@@ -1,0 +1,16 @@
+# Local credentials
+.env
+
+# Local Codespaces configuration (use windows10.example.yml as the tracked template)
+/windows10.yml
+
+# Windows guest data: never commit virtual disks or VM state
+/windows-data/
+
+# Common virtual machine disk/state files
+*.img
+*.qcow2
+*.vdi
+*.vmdk
+*.vars
+*.rom
