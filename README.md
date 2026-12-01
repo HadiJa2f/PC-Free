@@ -130,7 +130,7 @@ Edit `.env` with your own Windows credentials. Never commit `.env` or the Window
 Start or recreate the Windows container using the persistent workspace disk:
 
 ```bash
-scripts/start.sh
+bash scripts/start.sh
 ```
 
 The helper validates `.env` and Compose configuration, then waits for a success message generated after this start. It never deletes `windows-data/`. You can also use `docker compose -f windows10.yml up -d` directly.
@@ -140,7 +140,7 @@ The helper validates `.env` and Compose configuration, then waits for a success 
 First shut Windows down from inside the guest (Start → Power → Shut down). Then run:
 
 ```bash
-scripts/stop.sh --windows-shutdown-confirmed
+bash scripts/stop.sh --windows-shutdown-confirmed
 ```
 
 The confirmation flag is deliberate: Docker stopping a container is not the same as requesting a Windows guest shutdown. The helper will refuse to stop the container without that confirmation.
@@ -161,7 +161,7 @@ Monitor Windows container activity:
 docker logs -f windows
 ```
 
-For a read-only resource snapshot while Windows is slow, run `scripts/measure.sh`.
+For a read-only resource snapshot while Windows is slow, run `bash scripts/measure.sh`.
 
 Press Ctrl+C to exit log view.
 
@@ -212,7 +212,7 @@ Connect using RDP client: `localhost:3389`
 
 ### Adjust Performance Settings
 
-The tested template uses `RAM_SIZE: "3G"` and `CPU_CORES: "2"` on a 2-vCPU / 8-GB Codespace. Do not allocate more CPU cores or memory to the guest than the Codespace can provide. Run `scripts/measure.sh` while Windows is slow and compare the results with a normal period before changing resources. Higher performance may require a larger Codespaces machine and may consume free usage hours faster.
+The tested template uses `RAM_SIZE: "3G"` and `CPU_CORES: "2"` on a 2-vCPU / 8-GB Codespace. Do not allocate more CPU cores or memory to the guest than the Codespace can provide. Run `bash scripts/measure.sh` while Windows is slow and compare the results with a normal period before changing resources. Higher performance may require a larger Codespaces machine and may consume free usage hours faster.
 
 `LOSSY: "Y"` affects the web/noVNC viewer encoding; it does not improve RDP performance.
 
@@ -286,7 +286,7 @@ ls -la /dev/kvm
 
 ### Slow Performance Issues
 
-1. Run `scripts/measure.sh` during the slowdown and save the output
+1. Run `bash scripts/measure.sh` during the slowdown and save the output
 2. Compare CPU, memory PSI, and IO PSI with a normal period
 3. Try RDP rather than the web viewer if the web viewer is sluggish
 4. If host and container resources show little pressure, investigate the RDP tunnel, local network, and client device; low resource use alone does not prove a network bottleneck
