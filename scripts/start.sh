@@ -40,7 +40,7 @@ docker info >/dev/null 2>&1 || die "Docker daemon is not available."
 docker compose -f "$COMPOSE_FILE" config --quiet || die "Compose configuration is invalid."
 
 # If the container is already running, do not wait for a new startup log:
-# that log belongs to the earlier boot. The panel separately checks RDP readiness.
+# that log belongs to the earlier boot. The local launcher separately checks RDP readiness.
 existing_state="$(docker inspect windows --format '{{.State.Status}}' 2>/dev/null || echo missing)"
 if [[ "$existing_state" == "running" ]]; then
   echo "Windows container is already running; leaving it untouched."
