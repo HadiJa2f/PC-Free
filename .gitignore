@@ -7,3 +7,8 @@
 
 # Windows guest data: never commit virtual disks or VM state
 /windows-data/
+
+# Legacy local control-panel state; keep private and out of Git
+/.pc-free-panel-token
+/.pc-free-panel.pid
+/.pc-free-panel.log
