@@ -12,7 +12,7 @@ This guide documents the setup that was tested successfully in the PC-Free Codes
 - Docker data root: `/tmp/docker-data`.
 - Remote access: Codespaces forwarded port 3389 (RDP); port 8006 is the web/noVNC interface.
 
-The exact tested Compose and environment templates are `windows10.example.yml` and `.env.example`. Copy them to `windows10.yml` and `.env` respectively, then set private credentials in `.env`.
+The exact tested Compose and environment templates are `windows10.example.yml` and `.env.example`. Copy them to `windows10.yml` and `.env` respectively, then set private credentials in `.env`. The helper scripts in `scripts/` provide guarded startup, confirmed container stop, and read-only diagnostics.
 
 ## Important storage distinction
 
@@ -50,8 +50,11 @@ Do not move the Windows disk into `/tmp`. Do not replace the bind mount with a n
 6. Start Windows:
 
    ```bash
-   docker compose -f windows10.yml up -d
-   docker logs windows --tail=50
+   scripts/start.sh
+
+   # Or use Docker Compose directly:
+   # docker compose -f windows10.yml up -d
+   # docker logs windows --tail=50
    ```
 
 Wait for `Windows started successfully` before connecting.
@@ -87,11 +90,13 @@ Docker may need to download the `dockurr/windows` image again. This is not a Win
    docker inspect windows --format 'Status={{.State.Status}}'
    ```
 
-3. If it is still running, stop it gracefully:
+3. If the container is still running after Windows has shut down, confirm that fact and stop it:
 
    ```bash
-   docker stop --timeout 120 windows
+   scripts/stop.sh --windows-shutdown-confirmed
    ```
+
+   The script only stops the Docker container; it does not send a Windows shutdown request. Do not run it until Windows has been shut down inside the guest.
 
 4. Verify it reports `Status=exited`.
 5. Stop the Codespace from the GitHub Codespaces page. Do not delete the Codespace.
