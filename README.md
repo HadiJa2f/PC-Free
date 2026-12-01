@@ -40,7 +40,6 @@ PC-Free is an open-source project that lets you run Windows 10 directly in your 
 - [System Requirements](#system-requirements)
 - [Installation Guide](#guía-rápida)
 - [Usage Instructions](#usage-instructions)
-- [PC-Free Control Panel](#pc-free-control-panel)
 - [Configuration Options](#configuration-options)
 - [FAQ](#frequently-asked-questions-faq)
 - [Troubleshooting](#troubleshooting-common-issues)
@@ -123,21 +122,6 @@ Edit `.env` with your own Windows credentials. Never commit `.env` or the Window
 - Operating System: Linux, macOS, or Windows 10/11 Pro
 
 ---
-
-## PC-Free Control Panel
-
-The Codespaces dev-container configuration starts a private control panel automatically after the Codespace starts. Open port **8787** from the Codespaces Ports tab; its visibility must remain **Private**. The first setup/rebuild may require the Codespaces container to be recreated using `.devcontainer/devcontainer.json`.
-
-The panel provides:
-
-- Live Windows container and RDP readiness status
-- A button to start/recreate Windows using the persistent `windows-data/` disk
-- A guarded stop button (first shut Windows down from inside the guest)
-- A downloadable Windows launcher that opens Microsoft Remote Desktop after creating the authenticated `gh codespace ports forward` tunnel
-
-The panel uses a separate random access token stored in the ignored local file `.pc-free-panel-token`. If needed, run `bash scripts/panel-start.sh` in the Codespace terminal to display it again. Paste it into the panel. Keep port 8787 private and never commit the token.
-
-For native RDP, install and authenticate [GitHub CLI](https://cli.github.com/) on the local Windows computer (`gh auth login`). In the panel, wait until RDP is ready, then download and run `PC-Free-Connect-RDP.cmd`. It starts the local Codespaces tunnel and opens `mstsc`; the RDP port is not exposed publicly.
 
 ## Usage Instructions
 
@@ -272,7 +256,7 @@ Yes, provided you have a valid Windows license. This uses official Windows insta
 
 ### How secure is this setup?
 
-Your Windows environment runs in an isolated Docker container within your private GitHub Codespace. Only you have access unless you share the Codespace link.
+Your Windows environment runs in an isolated Docker container within your GitHub Codespace. Keep forwarded ports private and use the authenticated GitHub CLI tunnel for RDP.
 
 ### Can I access my files from outside?
 
@@ -309,10 +293,10 @@ ls -la /dev/kvm
 
 ### Cannot Access Port 8006
 
-1. Go to "Ports" tab in Codespace
-2. Make port 8006 visibility "Public"
-3. Click globe icon to open in browser
-4. Check firewall settings if on local Docker
+1. Open the Codespaces **Ports** tab.
+2. Open port 8006 using its private forwarded URL (do not make it public).
+3. If the port is not listed, use the Ports tab to forward 8006.
+4. Check firewall settings if using local Docker.
 
 ### Storage Full Error
 
