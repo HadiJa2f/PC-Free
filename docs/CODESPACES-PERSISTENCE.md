@@ -76,7 +76,7 @@ After the Codespace has resumed, Docker may have no containers or images because
 
 Docker may need to download the `dockurr/windows` image again. This is not a Windows reinstall: Compose mounts the existing `windows-data` directory at `/storage`.
 
-4. Wait for `Windows started successfully`, then reconnect using the forwarded RDP port or the Codespaces port interface.
+4. Wait for `Windows started successfully`, then connect. For RDP from Windows PowerShell, create a local tunnel (replace the placeholder with your Codespace name):\n\n   ```powershell\n   gh codespace ports forward 3389:3391 -c YOUR_CODESPACE_NAME\n   ```\n\n   Keep that terminal open. In a second PowerShell window, run:\n\n   ```powershell\n   mstsc /v:127.0.0.1:3391\n   ```\n\n   Alternatively, open port 8006 from the Codespaces Ports tab for the web/noVNC interface.
 
 ## Graceful shutdown before stopping a Codespace
 
