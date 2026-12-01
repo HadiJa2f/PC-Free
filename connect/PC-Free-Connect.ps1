@@ -2,7 +2,7 @@
 # Requires GitHub CLI (gh), authenticated with Codespaces scope, and mstsc.exe.
 $ErrorActionPreference = "Stop"
 $Codespace = "ominous-parakeet-6vpp5gv797r73r6r5"
-$RemoteCommand = "cd /workspaces/PC-Free && bash scripts/start.sh"
+$RemoteCommand = "bash /workspaces/PC-Free/scripts/start.sh"
 $LocalPort = 3391
 $LogDir = Join-Path $env:LOCALAPPDATA "PC-Free"
 $TunnelLog = Join-Path $LogDir "rdp-tunnel.log"
@@ -60,7 +60,7 @@ for ($i = 0; $i -lt 180; $i++) {
 if (-not $ready) { Fail "Codespace did not become available within 15 minutes." }
 
 Write-Host "[2/4] Starting Windows from its existing persistent disk..." -ForegroundColor Cyan
-& gh codespace ssh -c $Codespace -- bash -lc $RemoteCommand
+& gh codespace ssh -c $Codespace -- $RemoteCommand
 if ($LASTEXITCODE -ne 0) {
     Fail "Windows startup failed. The existing disk was not intentionally deleted. Review the error above."
 }
