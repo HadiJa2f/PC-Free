@@ -1,0 +1,120 @@
+# GitHub Codespaces: Windows persistence and recovery
+
+This guide documents the setup that was tested successfully in the PC-Free Codespace on 1 December 2026.
+
+## Tested configuration
+
+- GitHub Codespaces machine: 2 vCPU, 8 GB RAM, 32 GB workspace storage.
+- Windows container image: `dockurr/windows`.
+- Windows guest allocation: 3 GB RAM and 2 CPU cores.
+- Compose bind mount: `./windows-data:/storage`.
+- Windows virtual disk: `windows-data/data.img` (64 GB virtual capacity; about 12 GB allocated at test time).
+- Docker data root: `/tmp/docker-data`.
+- Remote access: Codespaces forwarded port 3389 (RDP); port 8006 is the web/noVNC interface.
+
+The exact tested Compose and environment templates are `windows10.example.yml` and `.env.example`. Copy them to `windows10.yml` and `.env` respectively, then set private credentials in `.env`.
+
+## Important storage distinction
+
+There are two different kinds of storage:
+
+1. **Persistent Windows data:** `/workspaces/PC-Free/windows-data` is inside the Codespaces workspace. The Windows disk and its companion state files must remain here.
+2. **Disposable Docker runtime:** in the tested setup, Docker's data root is `/tmp/docker-data`. Codespaces may clear `/tmp` when the Codespace is stopped. Docker images, containers, and named volumes stored there must therefore be treated as disposable and recreated when necessary.
+
+Do not move the Windows disk into `/tmp`. Do not replace the bind mount with a new empty named volume.
+
+## First-time setup
+
+1. Create a Codespace for this repository.
+2. Create the private environment file and Compose file:
+
+   ```bash
+   cp .env.example .env
+   cp windows10.example.yml windows10.yml
+   chmod 600 .env
+   ```
+
+3. Edit `.env` and set your Windows username and password. Never commit `.env`.
+4. Confirm the persistent workspace path has enough free space:
+
+   ```bash
+   df -h /workspaces
+   ```
+
+5. Ensure Docker is configured as intended, then check its data root:
+
+   ```bash
+   docker info --format 'DockerRootDir={{.DockerRootDir}}'
+   ```
+
+6. Start Windows:
+
+   ```bash
+   docker compose -f windows10.yml up -d
+   docker logs windows --tail=50
+   ```
+
+Wait for `Windows started successfully` before connecting.
+
+## Normal start after a Codespace stop/start
+
+After the Codespace has resumed, Docker may have no containers or images because its data root was under `/tmp`. This is expected in the tested configuration and does **not** mean the Windows installation was erased.
+
+1. Confirm the Windows disk still exists:
+
+   ```bash
+   ls -lh /workspaces/PC-Free/windows-data/data.img
+   ```
+
+2. Confirm `windows10.yml` and `.env` exist. These are local configuration files and may be excluded from Git.
+3. Recreate the container using the existing disk:
+
+   ```bash
+   docker compose -f windows10.yml up -d
+   docker logs windows --tail=50
+   ```
+
+Docker may need to download the `dockurr/windows` image again. This is not a Windows reinstall: Compose mounts the existing `windows-data` directory at `/storage`.
+
+4. Wait for `Windows started successfully`, then reconnect using the forwarded RDP port or the Codespaces port interface.
+
+## Graceful shutdown before stopping a Codespace
+
+1. Shut Windows down from inside the Windows Start menu (Power → Shut down).
+2. In the Codespace terminal, verify the container state:
+
+   ```bash
+   docker inspect windows --format 'Status={{.State.Status}}'
+   ```
+
+3. If it is still running, stop it gracefully:
+
+   ```bash
+   docker stop --timeout 120 windows
+   ```
+
+4. Verify it reports `Status=exited`.
+5. Stop the Codespace from the GitHub Codespaces page. Do not delete the Codespace.
+
+## Critical safety rules
+
+- **Never run** `docker compose down -v`, `docker volume rm`, or commands that delete `windows-data` unless you intentionally want to erase the Windows installation.
+- Never commit `.env`, Windows disk images, or the `windows-data/` directory.
+- Do not assume Docker containers or images survive a Codespace stop when Docker's data root is under `/tmp`.
+- Keep the bind mount `./windows-data:/storage`; it is the persistence mechanism.
+- Before any storage cleanup, inspect the target carefully. Do not use broad prune/delete commands as a substitute for understanding which filesystem contains the data.
+- The guest's virtual disk capacity (64 GB) is not the same as the actual space currently allocated on the host filesystem.
+
+## Recovery verified on 1 December 2026
+
+The following full cycle was completed successfully:
+
+1. Windows was shut down and the container stopped.
+2. The Codespace was stopped and resumed.
+3. Docker had no containers, images, or named volumes after resume; its root was still `/tmp/docker-data`.
+4. The workspace still contained `windows-data/data.img` and the companion files.
+5. The Compose project recreated the container with `./windows-data:/storage`.
+6. Logs reported `Windows started successfully`.
+7. RDP connected and the previous desktop, installed applications, and a desktop test file were all present.
+
+This confirms persistence across the tested Codespace stop/resume cycle for this configuration. It does not replace an independent backup.
