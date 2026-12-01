@@ -22,7 +22,23 @@ The panel is protected by a random 256-bit token in the ignored workspace file `
 
 Use the panel's Start button to start a stopped Windows container or detect an already-running one. The panel reports RDP readiness separately from the Docker container state. The Start helper is idempotent and does not recreate or erase an existing running guest.
 
-For native Remote Desktop, install GitHub CLI on the local Windows computer and authenticate it with `gh auth login`. Once the panel reports RDP ready, download and run `PC-Free-Connect-RDP.cmd`. It starts `gh codespace ports forward 3389:3391` in a minimized process and opens Microsoft Remote Desktop at `127.0.0.1:3391`. The tunnel process must remain running while using RDP. If it is already listening on local port 3391, the launcher reuses it.
+### Daily connection with one click
+
+The recommended daily workflow is now the local launcher in `connect/`. It removes the need to open the browser panel, select forwarded ports, or download a new connector for each session.
+
+One-time setup on the local Windows computer:
+
+1. Install GitHub CLI (for example, with `winget install --id GitHub.cli`).
+2. Run `gh auth login` and sign in to the GitHub account that owns this Codespace.
+3. Grant the Codespaces lifecycle scope once with `gh auth refresh -s codespace`.
+4. Download **both** `PC-Free-Connect.cmd` and `PC-Free-Connect.ps1` from the repository's `connect/` folder into the same local folder.
+5. Create a desktop shortcut to `PC-Free-Connect.cmd`.
+
+For normal use, double-click that desktop shortcut. The launcher checks the Codespace, starts it if it is shut down, waits until it is available, runs `bash scripts/start.sh` remotely to start Windows from the existing workspace disk, creates the private local RDP tunnel on port 3391, and opens Microsoft Remote Desktop.
+
+The launcher does not delete or format the Windows disk. Keep the GitHub CLI tunnel process running while using RDP. On the first Remote Desktop login, Windows may ask for the guest credentials and show its certificate confirmation; save the credentials in Windows Credential Manager if desired. These first-use security prompts cannot safely be bypassed by the launcher.
+
+If the launcher reports an authentication-scope error, run `gh auth refresh -s codespace` once and retry. The web control panel remains available for status checks and manual administration, but it is no longer part of the normal connection path.
 
 To stop Windows, first shut down the guest from its own Start menu. Only then use the panel's Stop button and confirm the shutdown. The panel intentionally does not force-stop a guest that has not been shut down cleanly.
 
