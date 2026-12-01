@@ -73,8 +73,11 @@ After the Codespace has resumed, Docker may have no containers or images because
 3. Recreate the container using the existing disk:
 
    ```bash
-   docker compose -f windows10.yml up -d
-   docker logs windows --tail=50
+   bash scripts/start.sh
+
+   # Or use Docker Compose directly:
+   # docker compose -f windows10.yml up -d
+   # docker logs windows --tail=50
    ```
 
 Docker may need to download the `dockurr/windows` image again. This is not a Windows reinstall: Compose mounts the existing `windows-data` directory at `/storage`.
