@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>PC-Free | کنترل ویندوز</title>
+<style>
+:root{font-family:Tahoma,"Segoe UI",sans-serif;color-scheme:dark;--bg:#0b1220;--card:#111c2e;--line:#26364d;--muted:#9aabc1;--text:#edf4ff;--blue:#3979e8;--green:#16865c;--red:#713d48}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172b49,var(--bg) 60%);color:var(--text);min-height:100vh;padding:28px 16px}main{max-width:760px;margin:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}h1{font-size:clamp(23px,4vw,32px);margin:0}.sub{color:var(--muted);font-size:13px;margin-top:7px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin:14px 0;box-shadow:0 12px 35px #0003}.status{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+.dot{width:11px;height:11px;border-radius:50%;background:#7d8795;box-shadow:0 0 0 5px #7d879522}.dot.ready{background:#35c58a;box-shadow:0 0 0 5px #35c58a22}.dot.busy{background:#e8b44d;box-shadow:0 0 0 5px #e8b44d22}.dot.bad{background:#df6873;box-shadow:0 0 0 5px #df687322}
+.muted{color:var(--muted);font-size:13px;line-height:1.9}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:20px}
+button{border:0;border-radius:12px;padding:14px 16px;color:white;font-size:15px;font-weight:700;cursor:pointer;background:var(--blue);font-family:inherit}button:disabled{opacity:.42;cursor:not-allowed}.start{background:var(--green)}.stop{background:var(--red)}.secondary{background:#29384e}
+.tokenrow{display:flex;gap:8px;margin-top:12px}.tokenrow input{flex:1;min-width:0;background:#0a1322;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font:inherit;direction:ltr}
+.tokenrow button{padding:10px 14px}.hidden{display:none!important}.log{white-space:pre-wrap;direction:ltr;text-align:left;background:#080e18;color:#b9d1ef;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:210px;overflow:auto;font:12px/1.6 ui-monospace,monospace}
+.notice{border-right:3px solid #d5a74d;padding:9px 12px;background:#d5a74d12;color:#e8d5a8;border-radius:8px;font-size:13px;line-height:1.9}
+@media(max-width:560px){.actions{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body><main>
+<header class="top"><div><h1>PC-Free</h1><div class="sub">پنل مدیریت کامپیوتر ابری ویندوز</div></div><div class="sub">Windows 10 · GitHub Codespaces</div></header>
+<section class="card">
+<div class="status"><span id="dot" class="dot"></span><span id="statusText">برای مشاهده وضعیت، توکن پنل را وارد کنید.</span></div>
+<p id="detail" class="muted">این پنل از طریق پورت خصوصی Codespaces کار می‌کند. توکن فقط در همین مرورگر نگهداری می‌شود.</p>
+<div class="actions">
+<button id="start" class="start" disabled>⏻ روشن کردن ویندوز</button><button id="connect" disabled>▣ اتصال با Remote Desktop</button>
+<button id="stop" class="stop" disabled>خاموش کردن ایمن</button><button id="refresh" class="secondary" disabled>↻ بررسی وضعیت</button>
+</div></section>
+<section class="card"><strong>دسترسی امن پنل</strong><div class="muted">توکنی را که هنگام اجرای panel-start.sh در ترمینال نمایش داده شد، اینجا وارد کنید.</div>
+<div class="tokenrow"><input id="token" type="password" autocomplete="off" placeholder="Panel access token" aria-label="Panel access token"><button id="saveToken">تأیید</button></div></section>
+<section id="connectHelp" class="card hidden"><strong>اتصال از طریق Microsoft Remote Desktop</strong>
+<p class="muted">فایل راه‌انداز را روی کامپیوتر ویندوزی خود دانلود و اجرا کنید. این فایل GitHub CLI را برای ایجاد تونل امن Codespaces به‌کار می‌برد و سپس Remote Desktop را باز می‌کند. لازم است GitHub CLI نصب و با همان حساب GitHub وارد شده باشد.</p>
+<div class="notice">پورت RDP مستقیماً عمومی نمی‌شود. فایل راه‌انداز فقط تونل محلی 3391 را ایجاد می‌کند.</div>
+<button id="download" class="secondary" style="margin-top:14px;width:100%">دانلود راه‌انداز اتصال RDP (.cmd)</button></section>
+<section id="jobCard" class="card hidden"><strong>گزارش عملیات</strong><p id="jobText" class="muted"></p><pre id="log" class="log"></pre></section>
+<footer class="muted">برای امنیت، پورت 8787 را در بخش Ports روی Private نگه دارید. این پنل هیچ‌گاه فایل دیسک ویندوز را حذف نمی‌کند.</footer>
+</main>
+<script>
+(() => {
+const $=id=>document.getElementById(id);let token=sessionStorage.getItem("pcfree-panel-token")||"";
+const auth=()=>({"Authorization":"Bearer "+token});
+async function api(path,options={}){const r=await fetch(path,{...options,headers:{...auth(),"Content-Type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"خطا در ارتباط با پنل");return d;}
+function setStatus(phase,container,rdp){
+const labels={ready:"ویندوز روشن و آماده اتصال است",booting:"ویندوز در حال راه‌اندازی است",stopped:"ویندوز خاموش است",missing:"کانتینر ویندوز هنوز ساخته نشده",unknown:"وضعیت نامشخص"};
+$("statusText").textContent=labels[phase]||labels.unknown;
+$("dot").className="dot "+(phase==="ready"?"ready":phase==="booting"?"busy":phase==="stopped"||phase==="missing"?"":"bad");
+$("detail").textContent="وضعیت کانتینر: "+container+" · سرویس RDP: "+(rdp?"آماده":"در دسترس نیست");
+$("start").disabled=phase==="ready"||phase==="booting";$("connect").disabled=!rdp;$("stop").disabled=container!=="running";$("refresh").disabled=false;$("connectHelp").classList.toggle("hidden",!rdp);
+}
+function setJob(j){if(!j||!j.action){$("jobCard").classList.add("hidden");return;}$("jobCard").classList.remove("hidden");$("jobText").textContent=(j.action==="start"?"راه‌اندازی ویندوز":"توقف ویندوز")+(j.running?" — در حال اجرا":" — پایان عملیات؛ کد خروج: "+j.exitCode);$("log").textContent=j.output||"در انتظار خروجی...";}
+async function refresh(){if(!token)return;try{const s=await api("/api/status");setStatus(s.phase,s.container,s.rdpReady);setJob(s.job);if(s.job.running){$("start").disabled=true;$("stop").disabled=true;}}catch(e){$("statusText").textContent=e.message;$("dot").className="dot bad";}}
+$("saveToken").addEventListener("click",async()=>{token=$("token").value.trim();if(token){sessionStorage.setItem("pcfree-panel-token",token);await refresh();}});
+$("token").value=token;if(token)refresh();$("refresh").addEventListener("click",refresh);
+$("start").addEventListener("click",async()=>{ $("start").disabled=true;try{await api("/api/start",{method:"POST",body:"{}"});await refresh();}catch(e){alert(e.message);}});
+$("stop").addEventListener("click",async()=>{if(!confirm("آیا ویندوز را از داخل خودش (Start > Power > Shut down) کاملاً خاموش کرده‌اید؟ فقط پس از خاموش‌شدن ویندوز تأیید کنید."))return;$("stop").disabled=true;try{await api("/api/stop",{method:"POST",body:JSON.stringify({confirmShutdown:true})});await refresh();}catch(e){alert(e.message);}});
+$("connect").addEventListener("click",async()=>{try{const r=await fetch("/api/connect.cmd",{headers:auth()});if(!r.ok){const d=await r.json();throw new Error(d.error||"دانلود راه‌انداز ناموفق بود.");}const b=await r.blob(),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="PC-Free-Connect-RDP.cmd";a.click();URL.revokeObjectURL(u);}catch(e){alert(e.message);}});
+setInterval(refresh,3000);
+})();
+</script></body></html>
