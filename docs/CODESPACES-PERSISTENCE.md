@@ -50,7 +50,7 @@ Do not move the Windows disk into `/tmp`. Do not replace the bind mount with a n
 6. Start Windows:
 
    ```bash
-   scripts/start.sh
+   bash scripts/start.sh
 
    # Or use Docker Compose directly:
    # docker compose -f windows10.yml up -d
@@ -79,7 +79,19 @@ After the Codespace has resumed, Docker may have no containers or images because
 
 Docker may need to download the `dockurr/windows` image again. This is not a Windows reinstall: Compose mounts the existing `windows-data` directory at `/storage`.
 
-4. Wait for `Windows started successfully`, then connect. For RDP from Windows PowerShell, create a local tunnel (replace the placeholder with your Codespace name):\n\n   ```powershell\n   gh codespace ports forward 3389:3391 -c YOUR_CODESPACE_NAME\n   ```\n\n   Keep that terminal open. In a second PowerShell window, run:\n\n   ```powershell\n   mstsc /v:127.0.0.1:3391\n   ```\n\n   Alternatively, open port 8006 from the Codespaces Ports tab for the web/noVNC interface.
+4. Wait for `Windows started successfully`, then connect. For RDP from Windows PowerShell, create a local tunnel (replace the placeholder with your Codespace name):
+
+   ```powershell
+   gh codespace ports forward 3389:3391 -c YOUR_CODESPACE_NAME
+   ```
+
+   Keep that terminal open. In a second PowerShell window, run:
+
+   ```powershell
+   mstsc /v:127.0.0.1:3391
+   ```
+
+   Alternatively, open port 8006 from the Codespaces Ports tab for the web/noVNC interface.
 
 ## Graceful shutdown before stopping a Codespace
 
@@ -93,7 +105,7 @@ Docker may need to download the `dockurr/windows` image again. This is not a Win
 3. If the container is still running after Windows has shut down, confirm that fact and stop it:
 
    ```bash
-   scripts/stop.sh --windows-shutdown-confirmed
+   bash scripts/stop.sh --windows-shutdown-confirmed
    ```
 
    The script only stops the Docker container; it does not send a Windows shutdown request. Do not run it until Windows has been shut down inside the guest.
