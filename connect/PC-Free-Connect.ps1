@@ -27,8 +27,8 @@ function Stop-OldPcFreeTunnels() {
         "codespace ports forward 8006:$WebLocalPort",
         "codespace ports forward 3389:$RdpLocalPort"
     )
-    $matches = Get-CimInstance Win32_Process -Filter "Name = 'gh.exe'" -ErrorAction SilentlyContinue
-    foreach ($item in $matches) {
+    $ghProcesses = Get-CimInstance Win32_Process -Filter "Name = 'gh.exe'" -ErrorAction SilentlyContinue
+    foreach ($item in $ghProcesses) {
         $line = [string]$item.CommandLine
         if ($line -and $line.Contains($Codespace) -and
             ($expected | Where-Object { $line.Contains($_) })) {
