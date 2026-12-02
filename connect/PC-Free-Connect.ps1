@@ -20,6 +20,24 @@ function Test-LocalPort([int]$Port) {
         return $true
     } catch { return $false } finally { $client.Dispose() }
 }
+function Stop-OldPcFreeTunnels() {
+    # Only stop gh.exe processes forwarding this exact Codespace's PC-Free ports.
+    # This runs only when the Codespace was not Available at launcher start.
+    $expected = @(
+        "codespace ports forward 8006:$WebLocalPort",
+        "codespace ports forward 3389:$RdpLocalPort"
+    )
+    $matches = Get-CimInstance Win32_Process -Filter "Name = 'gh.exe'" -ErrorAction SilentlyContinue
+    foreach ($item in $matches) {
+        $line = [string]$item.CommandLine
+        if ($line -and $line.Contains($Codespace) -and
+            ($expected | Where-Object { $line.Contains($_) })) {
+            Write-Host "Closing an old PC-Free tunnel process (PID $($item.ProcessId))..." -ForegroundColor Yellow
+            Stop-Process -Id $item.ProcessId -Force -ErrorAction SilentlyContinue
+        }
+    }
+    Start-Sleep -Seconds 1
+}
 function Start-PortTunnel([int]$RemotePort, [int]$LocalPort, [string]$Name) {
     $listener = Get-NetTCPConnection -LocalPort $LocalPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($listener) {
@@ -54,6 +72,7 @@ $state = & gh api "user/codespaces/$Codespace" --jq .state 2>$null
 if ($LASTEXITCODE -ne 0) { Fail "Cannot read Codespace status. Check GitHub authentication and Codespaces access." }
 $state = "$state".Trim()
 if ($state -ne "Available") {
+    Stop-OldPcFreeTunnels
     Write-Host "Starting Codespace (current state: $state)..." -ForegroundColor Yellow
     & gh api -X POST "user/codespaces/$Codespace/start" *> $null
     if ($LASTEXITCODE -ne 0) {
