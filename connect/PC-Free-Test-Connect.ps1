@@ -71,19 +71,23 @@ for ($i=0; $i -lt 180; $i++) {
 }
 if (-not $ready) { Fail "Test Codespace did not become available within 15 minutes." }
 
-Write-Host "[2/5] Starting Windows from its existing test disk..." -ForegroundColor Cyan
+Write-Host "[2/6] Updating the test workspace scripts..." -ForegroundColor Cyan
+& gh codespace ssh -c $Codespace -- bash -lc "cd /workspaces/PC-Free && git pull --ff-only origin reduce-disk-usage"
+if ($LASTEXITCODE -ne 0) { Fail "Could not update the test workspace from branch reduce-disk-usage." }
+
+Write-Host "[3/6] Starting Windows from its existing test disk..." -ForegroundColor Cyan
 & gh codespace ssh -c $Codespace -- bash /workspaces/PC-Free/scripts/start-test.sh
 if ($LASTEXITCODE -ne 0) { Fail "Windows startup/RDP readiness check failed. The script does not delete the disk." }
 
-Write-Host "[3/5] Opening the private web viewer tunnel..." -ForegroundColor Cyan
+Write-Host "[4/6] Opening the private web viewer tunnel..." -ForegroundColor Cyan
 Start-Tunnel -Remote $WebRemotePort -Local $WebLocalPort -Name "web"
 Start-Process "http://127.0.0.1:$WebLocalPort/"
 
-Write-Host "[4/5] Opening the private RDP tunnel..." -ForegroundColor Cyan
+Write-Host "[5/6] Opening the private RDP tunnel..." -ForegroundColor Cyan
 Start-Tunnel -Remote $RdpRemotePort -Local $RdpLocalPort -Name "rdp"
 if (-not (Test-LocalPort $RdpLocalPort)) { Fail "RDP tunnel is not listening on local port $RdpLocalPort." }
 
-Write-Host "[5/5] Launching Microsoft Remote Desktop..." -ForegroundColor Green
+Write-Host "[6/6] Launching Microsoft Remote Desktop..." -ForegroundColor Green
 Start-Process -FilePath "mstsc.exe" -ArgumentList "/v:127.0.0.1:$RdpLocalPort"
 Write-Host "Use Windows account Free-PC. The password is the one set inside the Windows guest." -ForegroundColor Green
 Write-Host "Keep the launcher/tunnel processes running while using RDP."
