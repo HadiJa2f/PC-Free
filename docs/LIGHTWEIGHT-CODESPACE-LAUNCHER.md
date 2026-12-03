@@ -1,8 +1,25 @@
 # PC-Free lightweight Codespace: setup, operation, and migration
 
 This guide documents the tested lightweight setup on branch `reduce-disk-usage`
-and Codespace `stunning-space-barnacle-qvxx4qvg76v52xpgj`. It is separate
-from the original Codespace and its Windows disk.
+and source Codespace `stunning-space-barnacle-qvxx4qvg76v52xpgj`.
+The original Codespace `ominous-parakeet-6vpp5gv797r73r6r5` has been deleted.
+Its local workspace, original Windows disk, and temporary backup were deleted
+with it. The Git repository and its branches remain available.
+
+## Current state and next target
+
+- The lightweight test Codespace is the current working source and contains
+  the tested Windows guest disk in `windows-test-data/`.
+- The source Codespace uses 2 CPU cores and 8 GB RAM.
+- The next planned environment is a **new 4-core / 16-GB Codespace** created
+  from branch `reduce-disk-usage`, using the same lightweight devcontainer.
+- The 4-core/16-GB machine is a compute upgrade, not a storage upgrade.
+  Its disk allocation is still 32 GB in the currently offered machine type;
+  verify actual free space after creation. Do not assume that additional RAM
+  or CPU cores increase disk capacity.
+- Creating the new Codespace does not copy the existing Windows VM. The
+  complete `windows-test-data/` directory must be migrated from the current
+  test Codespace after the new Codespace is ready.
 
 ## What this test proves
 
@@ -11,10 +28,35 @@ server features. The Windows guest runs in the `dockurr/windows` container
 using KVM acceleration. The test was booted, accessed through the web viewer
 and RDP, shut down and restarted, and its desktop test file persisted.
 
-The tested Codespace machine has 2 CPU cores and 8 GB RAM. A 4-core/16-GB
-machine may improve responsiveness, but does not increase the Codespace
-storage allocation. Actual free disk space must be checked in the running
-Codespace; do not assume it from the machine's RAM/CPU tier.
+## Create the new 4-core Codespace
+
+1. Open [GitHub Codespaces](https://github.com/codespaces).
+2. Choose **New codespace** and select repository `HadiJa2f/PC-Free`.
+3. Select branch `reduce-disk-usage` (do not select `main` for this
+   lightweight environment).
+4. In the machine-type selector, choose the available **4 cores / 16 GB RAM /
+   32 GB storage** option (previously shown as `standardLinux32gb`). If that
+   option is not offered, stop and report the available options; do not choose
+   a different type without checking first.
+5. Create the Codespace and wait for its setup to finish.
+6. In its terminal, verify the environment before migrating any VM data:
+
+   ```bash
+   nproc
+   free -h
+   df -h /workspaces
+   docker version
+   test -r /dev/kvm && echo "KVM readable"
+   test -c /dev/net/tun && echo "TUN available"
+   command -v sshd
+   ```
+
+7. Confirm that it reports 4 CPU cores, Docker works, KVM/TUN are present,
+   SSH server is installed, and sufficient free space is available.
+
+**Do not delete or stop using the current test Codespace yet.** It is the only
+remaining location of the working Windows guest disk until migration and
+validation on the new 4-core Codespace are complete.
 
 ## One-time local requirements
 
@@ -90,7 +132,7 @@ stopping the container after guest shutdown prevents that restart.
 - Keep backups outside the guest-data directory and never commit virtual disks
   or credentials to Git.
 
-## Moving this Windows installation to another Codespace
+## Move the Windows installation to the new 4-core Codespace
 
 A new Codespace does not automatically contain this guest disk. Migration is
 possible without reinstalling Windows, provided the complete guest data
@@ -98,9 +140,9 @@ directory is copied intact while the source VM is stopped.
 
 Recommended safe sequence:
 
-1. Create the destination Codespace with the lightweight devcontainer
-   configuration and confirm Docker, KVM, and TUN are available.
-2. Stop Windows cleanly in the source guest, then stop its container.
+1. Create and validate the destination 4-core Codespace as described above.
+2. In the source test Codespace, shut Windows down cleanly, then stop
+   `pc-free-windows-test` and verify its state is `exited`.
 3. Make and verify a backup of the complete `windows-test-data/` directory.
    Do not copy only `data.img`: preserve the other VM state files and any
    installation media/state needed by the image.
@@ -110,17 +152,17 @@ Recommended safe sequence:
 5. Create the destination's private `.env` and `windows-test.yml` files.
    Do not transfer credentials through Git or publish them in the repository.
 6. Confirm the destination has enough free disk space before starting the VM.
-7. Start the container and verify web viewer, RDP, and guest data.
+7. Start the container and verify web viewer, RDP, and important guest files.
+8. Keep the source test Codespace intact until the destination has booted
+   successfully and the important guest files have been checked.
 
-Do not delete the source Codespace or source disk until the destination has
-booted successfully and the important guest files have been checked. The
-transfer itself can take time because the disk image is large. A 4-core/16-GB
-Codespace is a resource upgrade, not a larger disk; check its actual storage
+The transfer can take time because the disk image is large. The 4-core/16-GB
+Codespace is a compute upgrade, not a larger disk; check its actual storage
 capacity and free space before migration.
 
 ## Data safety rules
 
-Never run these commands against this test environment:
+Never run these commands against the test or destination environment:
 
 - `docker compose down -v`
 - `docker system prune --volumes` or `docker system prune -a --volumes`
@@ -129,4 +171,4 @@ Never run these commands against this test environment:
 
 Do not use Rebuild or Delete as a troubleshooting shortcut. Rebuilds can
 discard files outside the persistent workspace. This launcher, Compose file,
-and test disk are separate from the original PC-Free Codespace and launcher.
+and test disk are separate from the deleted original PC-Free Codespace.
