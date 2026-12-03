@@ -1,0 +1,44 @@
+# Template for the local windows-test.yml used by scripts/start-test.sh.
+# Copy it to windows-test.yml (that copy is ignored by Git) and keep credentials in .env.
+#
+# This template was written from the documented, validated setup (10 GB RAM, 4 cores,
+# 64 GB virtual system disk) and checked against the real windows-test.yml with diff.
+# Compare it with your existing windows-test.yml before replacing anything:
+#   diff windows-test.example.yml windows-test.yml
+#
+# Disk layout:
+#   /storage   -> ./windows-test-data           persistent Codespace workspace (Windows C:)
+#   /storage2  -> /tmp/windows-test-scratch     DISPOSABLE scratch disk, may be cleared when the
+#                                               Codespace stops (see docs/LIGHTWEIGHT-CODESPACE-LAUNCHER.md)
+# If you do not want the scratch disk, delete DISK2_SIZE and the /storage2 volume line.
+#
+# Keep the service name windows-test and restart: "no". With any other service name Compose
+# treats it as a new service and fails on the existing container name; with unless-stopped
+# Docker restarts the VM after a guest shutdown.
+services:
+  windows-test:
+    image: dockurr/windows
+    container_name: pc-free-windows-test
+    environment:
+      VERSION: "10"
+      USERNAME: ${WINDOWS_USERNAME}
+      PASSWORD: ${WINDOWS_PASSWORD}
+      RAM_SIZE: "10G"
+      CPU_CORES: "4"
+      DISK_SIZE: "64G"
+      DISK2_SIZE: "40G"
+      LOSSY: "Y"
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "18006:8006"
+      - "13389:3389/tcp"
+      - "13389:3389/udp"
+    volumes:
+      - ./windows-test-data:/storage
+      - /tmp/windows-test-scratch:/storage2
+    devices:
+      - "/dev/kvm:/dev/kvm"
+      - "/dev/net/tun:/dev/net/tun"
+    stop_grace_period: 2m
+    restart: "no"

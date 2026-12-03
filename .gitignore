@@ -4,9 +4,11 @@
 # Local Codespaces configuration and backups
 /windows10.yml
 /windows10.yml.backup
+/windows-test.yml
 
 # Windows guest data: never commit virtual disks or VM state
 /windows-data/
+/windows-test-data/
 
 # Legacy local control-panel state; keep private and out of Git
 /.pc-free-panel-token

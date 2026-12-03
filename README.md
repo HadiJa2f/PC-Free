@@ -89,6 +89,7 @@ For the tested GitHub Codespaces setup, use the maintained templates:
 - [Compose configuration template](windows10.example.yml)
 - [Environment template](.env.example)
 - [Full Codespaces persistence, shutdown, and recovery guide](docs/CODESPACES-PERSISTENCE.md)
+- [One-click launcher for the lightweight Codespace test](docs/LIGHTWEIGHT-CODESPACE-LAUNCHER.md)
 
 Create private local configuration files with:
 
