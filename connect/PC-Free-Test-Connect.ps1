@@ -120,7 +120,7 @@ $RemoteWait = @'
 deadline=$((SECONDS + 600))
 while (( SECONDS < deadline )); do
   response="$(timeout 7 bash -c 'exec 3<>/dev/tcp/127.0.0.1/13389 || exit 1; printf "\x03\x00\x00\x13\x0e\xe0\x00\x00\x00\x00\x00\x01\x00\x08\x00\x03\x00\x00\x00" >&3; dd bs=1 count=19 <&3 2>/dev/null' | od -An -tx1 2>/dev/null | tr -s ' ' || true)"
-  if grep -Eiq '03 00 [0-9a-f]{2} [0-9a-f]{2} 0e d0 00 00 00 00 00 02' <<<"$response"; then
+  if grep -Eiq '03 00 [0-9a-f]{2} [0-9a-f]{2} 0e d0 00 00 [0-9a-f]{2} [0-9a-f]{2} 00 02' <<<"$response"; then
     echo "Windows RDP completed X.224 negotiation and is ready."
     exit 0
   fi
