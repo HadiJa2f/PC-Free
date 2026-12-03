@@ -115,41 +115,21 @@ Start-Process "http://127.0.0.1:$WebLocalPort/"
 Write-Host "Web viewer opened. Waiting for the guest RDP service to become reachable..." -ForegroundColor Yellow
 Write-Host "Keep this launcher and the web viewer open. This can take several minutes." -ForegroundColor Yellow
 
+# Use Bash's built-in /dev/tcp and coreutils; Codespaces does not need Python.
 $RemoteWait = @'
-python3 - <<'PY'
-import socket
-import time
-
-# RDP X.224 Connection Request with an RDP Negotiation Request.
-request = bytes.fromhex("030000130ee000000000000100080003000000")
-deadline = time.monotonic() + 600
-last_error = "no RDP negotiation response"
-
-while time.monotonic() < deadline:
-    try:
-        with socket.create_connection(("127.0.0.1", 13389), timeout=4) as sock:
-            sock.settimeout(4)
-            sock.sendall(request)
-            response = sock.recv(64)
-            # A real RDP X.224 Connection Confirm includes a negotiation
-            # response (type 0x02) or an explicit negotiation failure (0x03).
-            if (len(response) >= 19 and response[0:2] == b"\x03\x00"
-                    and response[5] == 0xD0 and response[11] in (0x02, 0x03)):
-                if response[11] == 0x02:
-                    print("Windows RDP completed its X.224 negotiation and is ready.")
-                    raise SystemExit(0)
-                last_error = "RDP returned a negotiation failure"
-            else:
-                last_error = "TCP connected, but the response was not a complete RDP negotiation"
-    except (OSError, TimeoutError) as exc:
-        last_error = str(exc)
-    time.sleep(5)
-
-print("Timed out waiting for a valid RDP negotiation:", last_error)
-raise SystemExit(1)
-PY
+deadline=$((SECONDS + 600))
+while (( SECONDS < deadline )); do
+  response="$(timeout 7 bash -c 'exec 3<>/dev/tcp/127.0.0.1/13389 || exit 1; printf "\x03\x00\x00\x13\x0e\xe0\x00\x00\x00\x00\x00\x01\x00\x08\x00\x03\x00\x00\x00" >&3; dd bs=1 count=19 <&3 2>/dev/null' | od -An -tx1 2>/dev/null | tr -s ' ' || true)"
+  if grep -Eiq '03 00 [0-9a-f]{2} [0-9a-f]{2} 0e d0 00 00 00 00 00 02' <<<"$response"; then
+    echo "Windows RDP completed X.224 negotiation and is ready."
+    exit 0
+  fi
+  sleep 5
+done
+echo "Timed out waiting for a valid RDP X.224 negotiation."
+exit 1
 '@
-$RemoteWait | & gh codespace ssh -c $Codespace -- bash
+$RemoteWait | & gh codespace ssh -c $Codespace -- bash -s
 if ($LASTEXITCODE -ne 0) { Fail "Windows did not make its RDP service ready within 10 minutes. The web viewer is still available at http://127.0.0.1:$WebLocalPort/ . Check its screen before retrying." }
 
 Write-Host "[5/6] Establishing secure test RDP tunnel..." -ForegroundColor Cyan
