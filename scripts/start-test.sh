@@ -55,18 +55,15 @@ else
 fi
 
 echo "Waiting for the Windows guest RDP service on port 3389..."
-python3 - <<'PY'
-import socket, time, sys
-deadline = time.time() + 600
-while time.time() < deadline:
-    try:
-        with socket.create_connection(("127.0.0.1", 13389), timeout=3):
-            print("Windows RDP is responding.")
-            sys.exit(0)
-    except OSError:
-        time.sleep(5)
-print("Timed out waiting for Windows RDP.")
-sys.exit(1)
-PY
+rdp_elapsed=0
+while (( rdp_elapsed < WAIT_SECONDS )); do
+  if timeout 3 bash -c ': >/dev/tcp/127.0.0.1/13389' 2>/dev/null; then
+    echo "Windows RDP is responding."
+    break
+  fi
+  sleep 5
+  rdp_elapsed=$((rdp_elapsed + 5))
+done
+(( rdp_elapsed < WAIT_SECONDS )) || die "Timed out waiting for Windows RDP on 127.0.0.1:13389."
 
 echo "Test Windows is ready. RDP is published on Codespace port 13389."
