@@ -93,7 +93,7 @@ for ($i = 0; $i -lt 180; $i++) {
 if (-not $ready) { Fail "Codespace did not become available within 15 minutes." }
 
 Write-Host "[2/6] Updating test scripts from reduce-disk-usage..." -ForegroundColor Cyan
-& gh codespace ssh -c $Codespace -- "cd /workspaces/PC-Free && git pull --ff-only origin reduce-disk-usage"
+& gh codespace ssh -c $Codespace -- "cd /workspaces/PC-Free && git pull --ff-only origin main"
 if ($LASTEXITCODE -ne 0) { Fail "Could not update the test workspace. Existing Windows data was not changed." }
 
 Write-Host "[3/6] Starting Windows from its existing test disk..." -ForegroundColor Cyan
