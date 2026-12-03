@@ -118,7 +118,7 @@ Write-Host "Keep this launcher and the web viewer open. This can take several mi
 $RemoteWait = @'
 elapsed=0
 while (( elapsed < 600 )); do
-  if timeout 3 bash -c ': >/dev/tcp/127.0.0.1/3389' 2>/dev/null; then
+  if timeout 3 bash -c ': >/dev/tcp/127.0.0.1/13389' 2>/dev/null; then
     echo "RDP service is responding inside the Codespace."
     exit 0
   fi
