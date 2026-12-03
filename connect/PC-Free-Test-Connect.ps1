@@ -1,4 +1,5 @@
-# One-click launcher for the isolated lightweight Codespace test.
+# PC-Free isolated lightweight test launcher for Windows.
+# Requires GitHub CLI (gh), authenticated with Codespaces scope, and mstsc.exe.
 $ErrorActionPreference = "Stop"
 $Codespace = "stunning-space-barnacle-qvxx4qvg76v52xpgj"
 $WebRemotePort = 18006
@@ -15,80 +16,132 @@ function Fail([string]$Message) {
 function Test-LocalPort([int]$Port) {
     $client = [System.Net.Sockets.TcpClient]::new()
     try {
-        $client.Connect("127.0.0.1", $Port)
+        $result = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+        if (-not $result.AsyncWaitHandle.WaitOne(1000)) { return $false }
+        $client.EndConnect($result)
         return $true
     } catch { return $false } finally { $client.Dispose() }
 }
-function Start-Tunnel([int]$Remote, [int]$Local, [string]$Name) {
-    $existing = Get-NetTCPConnection -LocalPort $Local -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($existing) {
-        $proc = Get-CimInstance Win32_Process -Filter "ProcessId = $($existing.OwningProcess)" -ErrorAction SilentlyContinue
-        $expectedForward = "$($Remote):$($Local)"
-        if ($proc -and $proc.Name -eq "gh.exe" -and $proc.CommandLine -and
-            $proc.CommandLine.Contains($Codespace) -and
-            $proc.CommandLine.Contains($expectedForward)) {
-            Write-Host "$Name tunnel is already active." -ForegroundColor DarkGray
-            return
+function Stop-OldPcFreeTunnels() {
+    # Only stop gh.exe processes forwarding this exact Codespace's PC-Free ports.
+    # This runs only when the Codespace was not Available at launcher start.
+    $expected = @(
+        "codespace ports forward 18006:$WebLocalPort",
+        "codespace ports forward 13389:$RdpLocalPort"
+    )
+    $ghProcesses = Get-CimInstance Win32_Process -Filter "Name = 'gh.exe'" -ErrorAction SilentlyContinue
+    foreach ($item in $ghProcesses) {
+        $line = [string]$item.CommandLine
+        if ($line -and $line.Contains($Codespace) -and
+            ($expected | Where-Object { $line.Contains($_) })) {
+            Write-Host "Closing an old PC-Free tunnel process (PID $($item.ProcessId))..." -ForegroundColor Yellow
+            Stop-Process -Id $item.ProcessId -Force -ErrorAction SilentlyContinue
         }
-        Fail "Local port $Local is already occupied. Close the other application/tunnel and retry."
     }
-    $gh = (Get-Command gh -ErrorAction Stop).Source
-    $out = Join-Path $LogDir "$Name-tunnel.log"
-    $err = Join-Path $LogDir "$Name-tunnel-error.log"
-    $p = Start-Process -FilePath $gh -ArgumentList @("codespace","ports","forward","$($Remote):$($Local)","-c",$Codespace) -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
-    for ($i=0; $i -lt 45; $i++) {
-        if (Test-LocalPort $Local) { return }
-        if ($p.HasExited) { break }
+    Start-Sleep -Seconds 1
+}
+function Start-PortTunnel([int]$RemotePort, [int]$LocalPort, [string]$Name) {
+    $listener = Get-NetTCPConnection -LocalPort $LocalPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($listener) {
+        $owner = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+        if (-not $owner -or $owner.ProcessName -ne "gh") {
+            Fail "Local port $LocalPort is already used by another application. Close it and retry."
+        }
+        Write-Host "$Name tunnel already has a local listener on port $LocalPort." -ForegroundColor DarkGray
+        return $null
+    }
+    $ghPath = (Get-Command gh).Source
+    $outLog = Join-Path $LogDir "$Name-tunnel.log"
+    $errLog = Join-Path $LogDir "$Name-tunnel-error.log"
+    $process = Start-Process -FilePath $ghPath -ArgumentList @("codespace", "ports", "forward", "$($RemotePort):$LocalPort", "-c", $Codespace) -WindowStyle Hidden -PassThru -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+    for ($i = 0; $i -lt 45; $i++) {
+        if (Test-LocalPort $LocalPort) { return $process }
+        if ($process.HasExited) { break }
         Start-Sleep -Seconds 1
     }
-    Fail "$Name tunnel did not start. See $out and $err"
+    Fail "$Name tunnel did not start. Check $outLog and $errLog"
 }
 
 Write-Host "PC-Free Test - One-click Windows connection" -ForegroundColor Cyan
-if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Fail "GitHub CLI (gh) is not installed." }
-if (-not (Get-Command mstsc.exe -ErrorAction SilentlyContinue)) { Fail "Microsoft Remote Desktop (mstsc.exe) was not found." }
+if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Fail "GitHub CLI is not installed. Install it from https://cli.github.com/" }
+if (-not (Get-Command mstsc.exe -ErrorAction SilentlyContinue)) { Fail "Microsoft Remote Desktop (mstsc.exe) was not found on this computer." }
 & gh auth status *> $null
-if ($LASTEXITCODE -ne 0) { Fail "GitHub CLI is not authenticated. Run gh auth login and gh auth refresh -s codespace." }
+if ($LASTEXITCODE -ne 0) { Fail "GitHub CLI is not authenticated. Run 'gh auth login' and 'gh auth refresh -s codespace'." }
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
-Write-Host "[1/5] Checking and starting the test Codespace..." -ForegroundColor Cyan
+Write-Host "[1/5] Checking Codespace..." -ForegroundColor Cyan
 $state = & gh api "user/codespaces/$Codespace" --jq .state 2>$null
-if ($LASTEXITCODE -ne 0) { Fail "Cannot read test Codespace status. Check GitHub authentication." }
-if ("$state".Trim() -ne "Available") {
+if ($LASTEXITCODE -ne 0) { Fail "Cannot read Codespace status. Check GitHub authentication and Codespaces access." }
+$state = "$state".Trim()
+if ($state -ne "Available") {
+    Stop-OldPcFreeTunnels
+    Write-Host "Starting Codespace (current state: $state)..." -ForegroundColor Yellow
     & gh api -X POST "user/codespaces/$Codespace/start" *> $null
     if ($LASTEXITCODE -ne 0) {
         $check = & gh api "user/codespaces/$Codespace" --jq .state 2>$null
-        if ($LASTEXITCODE -ne 0 -or "$check".Trim() -notin @("Available","Starting","Queued","Provisioning")) {
-            Fail "GitHub could not start the test Codespace."
+        if ($LASTEXITCODE -ne 0 -or "$check".Trim() -notin @("Available", "Starting", "Queued", "Provisioning")) {
+            Fail "GitHub could not start the Codespace. Check Codespaces access and billing."
         }
     }
 }
 $ready = $false
-for ($i=0; $i -lt 180; $i++) {
+for ($i = 0; $i -lt 180; $i++) {
     $state = & gh api "user/codespaces/$Codespace" --jq .state 2>$null
-    if ($LASTEXITCODE -eq 0 -and "$state".Trim() -eq "Available") { $ready=$true; break }
+    if ($LASTEXITCODE -eq 0 -and "$state".Trim() -eq "Available") { $ready = $true; break }
     Start-Sleep -Seconds 5
 }
-if (-not $ready) { Fail "Test Codespace did not become available within 15 minutes." }
+if (-not $ready) { Fail "Codespace did not become available within 15 minutes." }
 
-Write-Host "[2/6] Updating the test workspace scripts..." -ForegroundColor Cyan
-& gh codespace ssh -c $Codespace -- bash -lc "cd /workspaces/PC-Free && git pull --ff-only origin reduce-disk-usage"
-if ($LASTEXITCODE -ne 0) { Fail "Could not update the test workspace from branch reduce-disk-usage." }
+Write-Host "[2/6] Updating test scripts from reduce-disk-usage..." -ForegroundColor Cyan
+& gh codespace ssh -c $Codespace -- "cd /workspaces/PC-Free && git pull --ff-only origin reduce-disk-usage"
+if ($LASTEXITCODE -ne 0) { Fail "Could not update the test workspace. Existing Windows data was not changed." }
 
 Write-Host "[3/6] Starting Windows from its existing test disk..." -ForegroundColor Cyan
 & gh codespace ssh -c $Codespace -- bash /workspaces/PC-Free/scripts/start-test.sh
-if ($LASTEXITCODE -ne 0) { Fail "Windows startup/RDP readiness check failed. The script does not delete the disk." }
+if ($LASTEXITCODE -ne 0) { Fail "Windows startup command failed. The existing test disk was not intentionally deleted. Review the error above." }
 
-Write-Host "[4/6] Opening the private web viewer tunnel..." -ForegroundColor Cyan
-Start-Tunnel -Remote $WebRemotePort -Local $WebLocalPort -Name "web"
+Write-Host "[4/6] Opening the test Windows web viewer and waiting for Windows to finish booting..." -ForegroundColor Cyan
+$null = Start-PortTunnel -RemotePort $WebRemotePort -LocalPort $WebLocalPort -Name "web"
+$webReady = $false
+for ($i = 0; $i -lt 60; $i++) {
+    try {
+        $response = Invoke-WebRequest -Uri "http://127.0.0.1:$WebLocalPort/" -UseBasicParsing -TimeoutSec 4
+        if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 400) { $webReady = $true; break }
+    } catch {}
+    Start-Sleep -Seconds 2
+}
+if (-not $webReady) { Fail "Windows web viewer did not respond on port $WebLocalPort." }
 Start-Process "http://127.0.0.1:$WebLocalPort/"
+Write-Host "Web viewer opened. Waiting for the guest RDP service to become reachable..." -ForegroundColor Yellow
+Write-Host "Keep this launcher and the web viewer open. This can take several minutes." -ForegroundColor Yellow
 
-Write-Host "[5/6] Opening the private RDP tunnel..." -ForegroundColor Cyan
-Start-Tunnel -Remote $RdpRemotePort -Local $RdpLocalPort -Name "rdp"
-if (-not (Test-LocalPort $RdpLocalPort)) { Fail "RDP tunnel is not listening on local port $RdpLocalPort." }
+$RemoteWait = @'
+import socket, time, sys
+deadline = time.time() + 600
+last_notice = 0
+while time.time() < deadline:
+    try:
+        with socket.create_connection(("127.0.0.1", 3389), timeout=3):
+            print("RDP service is responding inside the Codespace.", flush=True)
+            sys.exit(0)
+    except OSError:
+        now = time.time()
+        if now - last_notice >= 30:
+            print("Windows is still booting; waiting for RDP...", flush=True)
+            last_notice = now
+        time.sleep(5)
+print("Timed out waiting for the Windows RDP service.", flush=True)
+sys.exit(1)
+'@
+$RemoteWait | & gh codespace ssh -c $Codespace -- python3 -
+if ($LASTEXITCODE -ne 0) { Fail "Windows did not make its RDP service ready within 10 minutes. The web viewer is still available at http://127.0.0.1:$WebLocalPort/ . Check its screen before retrying." }
 
-Write-Host "[6/6] Launching Microsoft Remote Desktop..." -ForegroundColor Green
+Write-Host "[5/6] Establishing secure test RDP tunnel..." -ForegroundColor Cyan
+$null = Start-PortTunnel -RemotePort $RdpRemotePort -LocalPort $RdpLocalPort -Name "rdp"
+if (-not (Test-LocalPort $RdpLocalPort)) { Fail "The local RDP tunnel is not accepting connections on port $RdpLocalPort." }
+
+Write-Host "[6/6] Opening Microsoft Remote Desktop..." -ForegroundColor Green
 Start-Process -FilePath "mstsc.exe" -ArgumentList "/v:127.0.0.1:$RdpLocalPort"
-Write-Host "Use Windows account Free-PC. The password is the one set inside the Windows guest." -ForegroundColor Green
-Write-Host "Keep the launcher/tunnel processes running while using RDP."
+Write-Host "Connection launched. Keep the GitHub CLI tunnel running in the background." -ForegroundColor Green
+Write-Host "On the first RDP login, you may need to enter the Windows guest credentials and accept the certificate prompt."
 Start-Sleep -Seconds 3
