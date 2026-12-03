@@ -85,27 +85,37 @@ The guest disk and related VM state are stored in
 `windows-test.yml`; credentials are held in the local `.env` file. These
 local files are intentionally excluded from Git.
 
-## Safe shutdown
+## Safe shutdown and restart behavior
 
-1. Shut Windows down from inside the guest using the Windows Start menu.
-2. Wait until the guest has completed shutdown.
-3. In the Codespace terminal, stop the container:
+The validated test container is configured with Docker restart policy
+`no`. This is intentional: shutting down Windows from inside the guest must
+not cause Docker to start the Windows VM again automatically.
 
-   ```bash
-   docker stop --time 120 pc-free-windows-test
-   ```
-
-4. Confirm the container state is `exited`:
+1. Shut Windows down from inside the guest using the Windows Start menu
+   (Power → Shut down).
+2. In the Codespace terminal, verify the container state and restart policy:
 
    ```bash
-   docker inspect pc-free-windows-test --format '{{.State.Status}}'
+   docker inspect pc-free-windows-test --format 'Status={{.State.Status}} | RestartPolicy={{.HostConfig.RestartPolicy.Name}}'
    ```
 
-5. Only then stop the Codespace from GitHub.
+3. The expected result is:
 
-The container uses `restart: unless-stopped`; therefore, shutting down Windows
-inside the guest alone may cause the container to restart it. Explicitly
-stopping the container after guest shutdown prevents that restart.
+   ```text
+   Status=exited | RestartPolicy=no
+   ```
+
+4. Leave the Codespace running if you only want Windows to remain off.
+   Do not stop the Codespace unless you also intend to suspend the development
+   environment.
+
+To start Windows again, run the local `PC-Free-Test-Connect.cmd` launcher.
+It checks/starts the Codespace when necessary, updates the workspace branch,
+runs `scripts/start-test.sh`, reuses the existing `windows-test-data/data.img`,
+and waits for the guest RDP service before opening Remote Desktop.
+
+Do not change the restart policy to `unless-stopped` for this test setup:
+that policy can relaunch the container after a Windows guest shutdown.
 
 ## Persistence and backup
 
