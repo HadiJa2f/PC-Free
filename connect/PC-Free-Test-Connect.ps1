@@ -1,7 +1,7 @@
 # PC-Free isolated lightweight test launcher for Windows.
 # Requires GitHub CLI (gh), authenticated with Codespaces scope, and mstsc.exe.
 $ErrorActionPreference = "Stop"
-$Codespace = "stunning-space-barnacle-qvxx4qvg76v52xpgj"
+$Codespace = "effective-robot-96xx596475vg37w4q"
 $WebRemotePort = 18006
 $WebLocalPort = 8807
 $RdpRemotePort = 13389
