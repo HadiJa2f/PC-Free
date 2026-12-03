@@ -14,11 +14,12 @@ original Codespace or its Windows disk.
 ## Start Windows and connect
 
 1. Download the repository branch `reduce-disk-usage` or open its Codespace.
-2. On your Windows computer, run `connect/PC-Free-Test-Connect.cmd`.
-3. The launcher starts the test Codespace if it is stopped.
-4. It runs `scripts/start-test.sh` inside the Codespace. The helper reuses
+2. Download both `connect/PC-Free-Test-Connect.cmd` and `connect/PC-Free-Test-Connect.ps1` from this branch into the same folder on your Windows computer.
+3. Run `PC-Free-Test-Connect.cmd` (the `.ps1` file must stay beside it).
+4. The launcher starts the test Codespace if it is stopped.
+5. It runs `scripts/start-test.sh` inside the Codespace. The helper reuses
    `windows-test-data/data.img`; it does not delete or recreate the guest disk.
-5. The launcher creates private tunnels for the web viewer (local
+6. The launcher creates private tunnels for the web viewer (local
    `http://127.0.0.1:8807/`) and RDP (local `127.0.0.1:13389`), then starts
    Microsoft Remote Desktop.
 
