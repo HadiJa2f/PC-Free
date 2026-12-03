@@ -116,24 +116,22 @@ Write-Host "Web viewer opened. Waiting for the guest RDP service to become reach
 Write-Host "Keep this launcher and the web viewer open. This can take several minutes." -ForegroundColor Yellow
 
 $RemoteWait = @'
-import socket, time, sys
-deadline = time.time() + 600
-last_notice = 0
-while time.time() < deadline:
-    try:
-        with socket.create_connection(("127.0.0.1", 3389), timeout=3):
-            print("RDP service is responding inside the Codespace.", flush=True)
-            sys.exit(0)
-    except OSError:
-        now = time.time()
-        if now - last_notice >= 30:
-            print("Windows is still booting; waiting for RDP...", flush=True)
-            last_notice = now
-        time.sleep(5)
-print("Timed out waiting for the Windows RDP service.", flush=True)
-sys.exit(1)
+elapsed=0
+while (( elapsed < 600 )); do
+  if timeout 3 bash -c ': >/dev/tcp/127.0.0.1/3389' 2>/dev/null; then
+    echo "RDP service is responding inside the Codespace."
+    exit 0
+  fi
+  if (( elapsed % 30 == 0 )); then
+    echo "Windows is still booting; waiting for RDP..."
+  fi
+  sleep 5
+  elapsed=$((elapsed + 5))
+done
+echo "Timed out waiting for the Windows RDP service."
+exit 1
 '@
-$RemoteWait | & gh codespace ssh -c $Codespace -- python3 -
+$RemoteWait | & gh codespace ssh -c $Codespace -- bash
 if ($LASTEXITCODE -ne 0) { Fail "Windows did not make its RDP service ready within 10 minutes. The web viewer is still available at http://127.0.0.1:$WebLocalPort/ . Check its screen before retrying." }
 
 Write-Host "[5/6] Establishing secure test RDP tunnel..." -ForegroundColor Cyan
