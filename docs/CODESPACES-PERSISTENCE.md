@@ -30,7 +30,21 @@ One-time setup on the local Windows computer:
 
 For normal use, double-click that desktop shortcut. The launcher checks the Codespace, starts it if shut down, waits until it is available, and runs \`bash scripts/start.sh\` remotely to start Windows from the existing workspace disk. It then creates a private local tunnel for the web viewer (local port 8806), opens the viewer in the browser, and waits for the Windows guest's RDP service to respond before creating the RDP tunnel (local port 3391) and opening Microsoft Remote Desktop.
 
-The browser viewer is opened automatically as part of the one-click sequence; there is no need to select the forwarded port manually. Keep the launcher window and the GitHub CLI tunnel processes running while using RDP. If the launcher times out, inspect the web viewer before retrying; it shows the guest's actual boot screen.
+The browser viewer is opened automatically as part of the one-click sequence; there is no need to select the forwarded port manually.
+
+### Wait for the web desktop before accepting the RDP session
+
+The RDP service can become reachable before Windows has completed sign-in and rendered the interactive desktop. A reachable RDP port is not proof that the guest desktop is ready. If the RDP client connects too early, it may show a black screen or an incomplete session.
+
+Use this order on startup:
+
+1. Start Windows and open the web/noVNC console.
+2. Wait until Windows has completed boot/sign-in and the full desktop is visible in the web console.
+3. Only then accept/complete the pending connection in Microsoft Remote Desktop (Windows App).
+4. If the web desktop is not ready, leave the RDP prompt/session alone and continue waiting in the web console; do not treat port availability alone as readiness.
+
+This sequence was confirmed during troubleshooting: waiting for the desktop to appear in the web console before confirming the RDP connection avoided the black-screen session.
+ Keep the launcher window and the GitHub CLI tunnel processes running while using RDP. If the launcher times out, inspect the web viewer before retrying; it shows the guest's actual boot screen.
 
 The launcher does not delete or format the Windows disk. On the first Remote Desktop login, Windows may ask for the guest credentials and show its certificate confirmation; save the credentials in Windows Credential Manager if desired. These first-use security prompts cannot safely be bypassed by the launcher.
 
