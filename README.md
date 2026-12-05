@@ -321,12 +321,14 @@ ls -l /dev/kvm
 # If not available, may need to enable KVM in BIOS
 ```
 
-### Black Screen After Login
+### Black Screen in Remote Desktop After Startup
 
-1. Wait 2-3 minutes for desktop to load
-2. Try refreshing browser
-3. Check if container is still running: `docker ps`
-4. Restart container: `docker restart windows`
+RDP can become reachable before Windows has finished booting and displaying its desktop. Do not accept/complete the RDP connection just because the port is available.
+
+1. Open the web/noVNC console and wait until the full Windows desktop is visible.
+2. Only then accept/complete the connection in Microsoft Remote Desktop (Windows App).
+3. If the web desktop is not ready, keep waiting there; do not restart Windows solely because RDP became available early.
+4. Follow the [RDP startup sequence](docs/CODESPACES-PERSISTENCE.md#wait-for-the-web-desktop-before-accepting-the-rdp-session) for details.
 
 ---
 
