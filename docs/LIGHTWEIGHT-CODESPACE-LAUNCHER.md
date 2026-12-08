@@ -10,8 +10,8 @@ kept only for reference.
 - **Only Codespace:** `effective-robot-96xx596475vg37w4q` (confirmed with `gh codespace list` on
   3 December 2026; no other Codespace exists in the account)
 - Repository: `HadiJa2f/PC-Free`, branch: `reduce-disk-usage`
-- Dev container: `mcr.microsoft.com/devcontainers/base:ubuntu-24.04` with the
-  `docker-in-docker` and `sshd` features (the large `universal:2` image was removed)
+- Dev container: GitHub Codespaces default base image (no custom `image` is pinned in
+  `.devcontainer/devcontainer.json`), with the `docker-in-docker` and `sshd` features
 - Machine: 4 vCPU / 16 GB RAM / 32 GB workspace storage
 - Windows guest allocation: 10 GB RAM and 4 vCPU
 - Windows container: `pc-free-windows-test`
