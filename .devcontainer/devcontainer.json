@@ -7,10 +7,14 @@
       "version": "latest"
     }
   },
-  "forwardPorts": [8006],
+  "forwardPorts": [18006, 13389],
   "portsAttributes": {
-    "8006": {
-      "label": "Windows Web Viewer",
+    "18006": {
+      "label": "Windows Test Web Viewer",
+      "visibility": "private"
+    },
+    "13389": {
+      "label": "Windows Test RDP",
       "visibility": "private"
     }
   }
