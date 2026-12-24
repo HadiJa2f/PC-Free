@@ -2,7 +2,7 @@
 
 Run a complete Windows 10 environment in your browser using Docker and GitHub Codespaces. Free, fast, and no installation required.
 
-> **Codespaces persistence note:** The tested setup stores the Windows installation in the persistent workspace at `windows-data/`, while Docker's runtime may be recreated after a Codespace stop. Follow the [Codespaces persistence and recovery guide](docs/CODESPACES-PERSISTENCE.md) before stopping or resuming a Codespace. Use [`windows10.example.yml`](windows10.example.yml) and [`.env.example`](.env.example) as safe templates.
+> **Codespaces setup note:** This README's `windows10.example.yml` and `windows-data/` instructions describe the general Windows example service. They are separate from the isolated test VM, which uses `windows-test.example.yml`, `windows-test-data/`, and ports 18006/13389. For the test VM's current host status, storage rules, migration, and recovery procedure, use the [Windows VM operational guide](docs/WINDOWS-VM-OPERATIONS.md). A fresh Codespace does not automatically contain another Codespace's Windows disk or credentials.
 
 [![GitHub stars](https://img.shields.io/github/stars/jephersonRD/pc-free?style=social)](https://github.com/jephersonRD/pc-free/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/jephersonRD/pc-free?style=social)](https://github.com/jephersonRD/pc-free/network/members)
@@ -84,12 +84,12 @@ For local Docker installation, see the complete guide below.
 
 ## Guía Rápida
 
-For the tested GitHub Codespaces setup, use the maintained templates:
+For the general Windows example service, use the templates below. These are not the configuration files for the isolated Windows test VM:
 
 - [Compose configuration template](windows10.example.yml)
 - [Environment template](.env.example)
-- [Full Codespaces persistence, shutdown, and recovery guide](docs/CODESPACES-PERSISTENCE.md)
-- [One-click launcher for the lightweight Codespace test](docs/LIGHTWEIGHT-CODESPACE-LAUNCHER.md)
+- [Windows test VM operational source of truth](docs/WINDOWS-VM-OPERATIONS.md)
+- [Historical lightweight Codespace notes and launcher status](docs/LIGHTWEIGHT-CODESPACE-LAUNCHER.md)
 
 Create private local configuration files with:
 
@@ -101,7 +101,7 @@ chmod 600 .env
 
 Edit `.env` with your own Windows credentials. Never commit `.env` or the Windows disk directory.
 
-> **Important:** The Windows disk must be mounted from the persistent workspace using `./windows-data:/storage`. Do not use the old named-volume or `/tmp` disk examples for this Codespaces configuration.
+> **Important:** The general example service stores its disk at `./windows-data:/storage`. The isolated test VM uses a different disk directory, Compose file, container name, and published ports. Never point one service at the other service's disk.
  
 ---
 
@@ -128,7 +128,9 @@ Edit `.env` with your own Windows credentials. Never commit `.env` or the Window
 
 ### Start Windows Environment
 
-Start or recreate the Windows container using the persistent workspace disk:
+The following commands operate the general `windows10.yml` example service, not the isolated test VM. For the test VM, follow [WINDOWS-VM-OPERATIONS.md](docs/WINDOWS-VM-OPERATIONS.md) and do not substitute one Compose file or data directory for the other.
+
+Start or recreate the general Windows example container using the persistent workspace disk:
 
 ```bash
 bash scripts/start.sh
@@ -168,7 +170,7 @@ Press Ctrl+C to exit log view.
 
 ### Remove the container (keep Windows data)
 
-If you only intend to recreate the container, do not use `down -v`. Stop/remove the container without deleting the bind-mounted `windows-data/` directory. Read the [persistence and recovery guide](docs/CODESPACES-PERSISTENCE.md) first.
+If you only intend to recreate the container, do not use `down -v`. Stop/remove the container without deleting the bind-mounted `windows-data/` directory. Read the [Windows VM operational guide](docs/WINDOWS-VM-OPERATIONS.md) for the test VM, and confirm which service and data directory you are operating.
 
 **⚠️ Data-loss warning:** Never run `docker compose down -v`, delete `windows-data/`, or remove its disk image unless you intentionally want to erase the Windows installation.
 
@@ -308,7 +310,7 @@ df -h /workspaces /tmp
 docker system df
 ```
 
-`windows-data/` contains the Windows installation. Never delete it. Avoid broad cleanup commands such as `docker system prune -a` unless you understand exactly what will be removed. See the [Codespaces persistence guide](docs/CODESPACES-PERSISTENCE.md) first.
+`windows-data/` contains the Windows installation. Never delete it. Avoid broad cleanup commands such as `docker system prune -a` unless you understand exactly what will be removed. See the [Windows VM operational guide](docs/WINDOWS-VM-OPERATIONS.md) for test VM storage and recovery rules.
 
 ### Container Keeps Restarting
 
@@ -383,6 +385,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 
 ## Documentation
 
+- 🖥️ [Windows test VM operations and migration](docs/WINDOWS-VM-OPERATIONS.md)
 - 📖 [Full Documentation](https://github.com/jephersonRD/pc-free/wiki)
 - 🚀 [Advanced Setup Guide](https://github.com/jephersonRD/pc-free/wiki/Advanced-Setup)
 - 🔧 [Troubleshooting Guide](https://github.com/jephersonRD/pc-free/wiki/Troubleshooting)
