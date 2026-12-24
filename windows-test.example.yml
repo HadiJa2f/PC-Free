@@ -1,15 +1,17 @@
 # Template for the local windows-test.yml used by scripts/start-test.sh.
 # Copy it to windows-test.yml (that copy is ignored by Git) and keep credentials in .env.
 #
-# This template was written from the documented, validated setup (10 GB RAM, 4 cores,
-# 64 GB virtual system disk) and checked against the real windows-test.yml with diff.
-# Compare it with your existing windows-test.yml before replacing anything:
+# Historical test template. Its current 10G RAM / 4-CPU guest allocation is NOT
+# compatible with the newly inspected 2-vCPU / 7.8-GiB Codespace. Do not start it
+# unchanged there. Select and validate guest resources for the actual host first.
+# Operational source of truth: docs/WINDOWS-VM-OPERATIONS.md
+# Compare with an existing local windows-test.yml before replacing anything:
 #   diff windows-test.example.yml windows-test.yml
 #
 # Disk layout:
 #   /storage   -> ./windows-test-data           persistent Codespace workspace (Windows C:)
 #   /storage2  -> /tmp/windows-test-scratch     DISPOSABLE scratch disk, may be cleared when the
-#                                               Codespace stops (see docs/LIGHTWEIGHT-CODESPACE-LAUNCHER.md)
+#                                               Codespace stops (see docs/WINDOWS-VM-OPERATIONS.md)
 # If you do not want the scratch disk, delete DISK2_SIZE and the /storage2 volume line.
 #
 # Keep the service name windows-test and restart: "no". With any other service name Compose
