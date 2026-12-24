@@ -121,13 +121,23 @@ Inside Windows, keep downloads and caches on the disposable scratch volume where
 
 ## 7. Start, stop and restart
 
-Normal startup is driven by the local Windows launcher in `connect/` (see section 9), which starts the Codespace, updates the active branch and invokes `scripts/start-test.sh`. The script:
+Do not assume that a launcher in the repository targets the active Codespace. The tracked
+launcher currently hard-codes a historical Codespace name; see section 9. Do not run that
+tracked launcher until its target has been reviewed and corrected. The separately maintained
+local launcher on the user's Windows computer is a different file pair and must be checked
+independently.
+
+After confirming the correct destination and local configuration, the manual test-VM startup
+helper is `bash scripts/start-test.sh`. It:
 - validates `.env`, `windows-test.yml`, Docker and KVM;
 - leaves an already-running container untouched;
 - reuses `windows-test-data/data.img` when present;
 - does not delete or recreate guest disk files;
+- if no guest disk exists, may begin a fresh Windows installation;
 - waits for Windows boot and RDP port 13389.
 
+Only invoke it after confirming whether the intended operation is a new installation or a
+migration of the existing Windows disk.
 For manual shutdown, use Windows Start → Power → Shut down. Then verify:
 ```bash
 docker inspect pc-free-windows-test --format 'Status={{.State.Status}} | RestartPolicy={{.HostConfig.RestartPolicy.Name}}'
@@ -151,11 +161,28 @@ Do not attempt server-to-server copy by piping binary data through a PowerShell 
 
 ## 9. Windows client launcher
 
-The documented launcher pair in this repository is:
+The tracked launcher pair in this repository is:
 - `connect/PC-Free-Test-Connect.cmd`
 - `connect/PC-Free-Test-Connect.ps1`
 
-Keep both files in the same folder on the Windows client. The launcher uses GitHub CLI authentication and Codespaces access; it does not store the Windows guest password. Before using it, inspect the actual scripts in the same branch and confirm their port mapping and selected Codespace. Do not assume the separate local files named `PC-Free-Connect.cmd/.ps1` are identical to the tracked `PC-Free-Test-Connect.*` files.
+**The tracked PowerShell launcher is not current-ready:** it hard-codes the historical
+Codespace name `effective-robot-96xx596475vg37w4q`. Do not run it for the new destination
+`cautious-palm-tree-xr4x64x5rpgpcpjgp` until the launcher is deliberately updated and reviewed.
+
+The user also has a separately maintained local pair named `PC-Free-Connect.cmd` and
+`PC-Free-Connect.ps1`. Those files are not tracked here and are not interchangeable with
+`PC-Free-Test-Connect.*`. Previous local testing reportedly used web local port 8807 and
+RDP local port 13389, but verify the actual local launcher before relying on those values.
+
+Any launcher used must:
+- target the intended Codespace and repository;
+- update only the intended branch with a fast-forward-only operation;
+- invoke `scripts/start-test.sh` only after local configuration and disk state are checked;
+- preserve private port forwarding and wait for actual RDP readiness;
+- never delete, replace, or initialize over an existing guest disk.
+
+The launcher uses GitHub CLI authentication and Codespaces access; it does not need to
+contain the Windows guest password. Keep credentials in the destination-local `.env`.
 
 Known intended mappings from the current Compose template:
 - Codespaces port 18006 → container web viewer port 8006
